@@ -55,7 +55,7 @@ header h1 .ra{color:#ff3b30}
 </style>
 <main class="wrap">
   <div id="addslot" style="margin-top:20px"></div>
-  <div class="row" style="justify-content:flex-end;margin:-8px 0 12px"><button class="ghost" id="all" hidden>Hepsini göster</button><button class="ghost" id="ren" style="min-height:32px;font-size:13px;padding:0 12px">✎ Şantiyeleri düzenle</button><button class="ghost" id="logout" style="min-height:32px;font-size:13px;padding:0 12px">Çıkış</button></div>
+  <div class="row" style="justify-content:flex-end;margin:-8px 0 12px"><button class="ghost" id="all" hidden>Hepsini göster</button><button class="ghost" id="ren" style="min-height:32px;font-size:13px;padding:0 12px">✎ Şantiyeleri düzenle</button><button class="ghost" id="bell" hidden style="min-height:32px;font-size:13px;padding:0 12px">🔔 Bildirimleri aç</button><button class="ghost" id="logout" style="min-height:32px;font-size:13px;padding:0 12px">Çıkış</button></div>
   <div class="sites" id="sites" hidden></div>
 
 <style>
@@ -499,6 +499,9 @@ $('sites').addEventListener('click',e=>{const b=e.target.closest('.site');if(!b)
 let msgT;new MutationObserver(()=>{clearTimeout(msgT);if($('fmsg').textContent)msgT=setTimeout(()=>{$('fmsg').textContent=''},5000)}).observe($('fmsg'),{childList:true,characterData:true,subtree:true});
 $('all').onclick=()=>{sel=null;render()};
 $('ren').onclick=()=>{fillRen();$('rmsg').textContent='';const on=$('renbox').classList.toggle('on');if(on){$('renbox').scrollIntoView({behavior:'smooth',block:'start'});const f=$('renf').querySelector('input');if(f)f.focus({preventScroll:true})}};
+// Bildirim düğmesi: izin yoksa görünür
+{const bell=$('bell');const upd=()=>{bell.hidden=!self.BARF_CONFIG.vapidKey||!window.barfPush||window.barfPush.isOn()||!('Notification' in window)};setTimeout(upd,2500);
+bell.onclick=async()=>{bell.disabled=true;try{await window.barfPush.enable(true);$('fmsg').textContent='🔔 Bildirimler açıldı. Ortağın kayıt girince bu telefona bildirim gelecek.'}catch(e){$('fmsg').textContent=e.message||'Bildirim açılamadı.'}finally{bell.disabled=false;upd()}}}
 $('logout').onclick=()=>{if(confirm('Çıkış yapılsın mı?'))window.barfSignOut()};
 $('q').oninput=render;$('mf').onchange=render;
 

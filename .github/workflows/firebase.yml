@@ -1,0 +1,22 @@
+# Barf Yapı: bildirim fonksiyonunu ve güvenlik kuralını Firebase'e yükler.
+name: Firebase'e yükle
+on:
+  push:
+    branches: [main]
+    paths: ['functions/**', 'firestore.rules', 'firebase.json', '.github/workflows/firebase.yml']
+  workflow_dispatch: {}
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Bağımlılıklar
+        run: cd functions && npm install --omit=dev
+      - name: Anahtar
+        run: printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+        env: { SA: "${{ secrets.FIREBASE_SERVICE_ACCOUNT }}" }
+      - name: Yükle
+        run: npx -y firebase-tools@13 deploy --only functions,firestore:rules --project barf-yapi --non-interactive --force
+        env: { GOOGLE_APPLICATION_CREDENTIALS: "${{ runner.temp }}/sa.json" }

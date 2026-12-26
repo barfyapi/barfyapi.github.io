@@ -73,7 +73,7 @@
       let fs;
       try { fs = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
       catch (e) { fs = F.getFirestore(app); }
-      mods = { A, F, auth, fs };
+      mods = { app, A, F, auth, fs };
       if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
       try { await A.getRedirectResult(auth); } catch (e) { showGate('Giriş yapılamadı: ' + (e.code || e.message)); }
       const u = await new Promise(res => {
@@ -86,6 +86,8 @@
       mods.u = u;
       mods.me = u.email.toLowerCase();
       F.setDoc(F.doc(fs, 'users', mods.me), { name: u.displayName || u.email, email: mods.me, at: Date.now() }, { merge: true }).catch(() => {});
+      // İzin daha önce verildiyse bildirim kaydını sessizce tazele
+      if (window.Notification && Notification.permission === 'granted') setTimeout(() => window.barfPush.enable(false).catch(() => {}), 1500);
       return mods;
     })();
     return ready;
@@ -148,8 +150,33 @@
     }
   };
 
+  // ---- Bildirimler (Firebase Cloud Messaging) ----
+  window.barfPush = {
+    isOn() { return !!(window.Notification && Notification.permission === 'granted' && localStorage.getItem('barfPushTok')); },
+    async enable(ask) {
+      const { app, F, fs, me } = await boot();
+      if (!('Notification' in window) || !('serviceWorker' in navigator)) throw new Error('Bu tarayıcı bildirimleri desteklemiyor. Chrome ile açıp tekrar dene.');
+      if (!CFG.vapidKey) throw new Error('Bildirim ayarı henüz tamamlanmadı.');
+      const M = await import(B + 'firebase-messaging.js');
+      if (!(await M.isSupported())) throw new Error('Bu tarayıcı bildirimleri desteklemiyor. Chrome ile açıp tekrar dene.');
+      let p = Notification.permission;
+      if (p !== 'granted') { if (!ask) return false; p = await Notification.requestPermission(); }
+      if (p !== 'granted') throw new Error('Bildirim izni verilmedi. Telefon ayarlarından Chrome / Barf Yapı için bildirimlere izin ver.');
+      const reg = await navigator.serviceWorker.register('sw.js');
+      await navigator.serviceWorker.ready;
+      const tok = await M.getToken(M.getMessaging(app), { vapidKey: CFG.vapidKey, serviceWorkerRegistration: reg });
+      if (!tok) throw new Error('Bildirim kaydı alınamadı.');
+      const old = localStorage.getItem('barfPushTok');
+      const upd = { tokens: F.arrayUnion(tok) };
+      await F.setDoc(F.doc(fs, 'users', me), upd, { merge: true });
+      if (old && old !== tok) F.updateDoc(F.doc(fs, 'users', me), { tokens: F.arrayRemove(old) }).catch(() => {});
+      localStorage.setItem('barfPushTok', tok);
+      return true;
+    }
+  };
+
   // ---- Çıkış ----
-  window.barfSignOut = async () => { const { A, auth } = await boot(); await A.signOut(auth); location.reload(); };
+  window.barfSignOut = async () => { const { A, F, fs, me, auth } = await boot(); const t = localStorage.getItem('barfPushTok'); if (t) { await F.updateDoc(F.doc(fs, 'users', me), { tokens: F.arrayRemove(t) }).catch(() => {}); localStorage.removeItem('barfPushTok'); } await A.signOut(auth); location.reload(); };
 
   // ---- Claude sürümünden alınan yedeği içeri aktarma ----
   // Yedekteki eski kullanıcı kimlikleri e-posta adresleriyle değiştirilir:

@@ -1,0 +1,14 @@
+rules_version = '2';
+// Barf Yapı: sadece bu iki Google hesabı okuyup yazabilir.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function izinli() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() in ['emredagdemir94@gmail.com', 'ibrahimokcu66@gmail.com'];
+    }
+    match /{document=**} {
+      allow read, write: if izinli();
+    }
+  }
+}

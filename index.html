@@ -30,7 +30,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <style>
 header{background:var(--blk);color:#fff;position:relative;padding-top:env(safe-area-inset-top)}
 header::after{content:"";display:block;height:12px;background:repeating-linear-gradient(-45deg,var(--y) 0 18px,var(--blk) 18px 36px)}
-.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;padding:24px 0 20px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:10px 0 8px}
 header h1{font-size:clamp(32px,7vw,48px)}
 header h1 .ra{color:#ff3b30}
 .grand{text-align:end;align-self:center}.grand small{display:block;color:#bbb;font-size:14px}
@@ -54,7 +54,7 @@ header h1 .ra{color:#ff3b30}
 .ghost{background:transparent;border:2px solid var(--line);color:var(--ink)}
 </style>
 <main class="wrap">
-  <div id="addslot" style="margin-top:20px"></div>
+  <div id="addslot" style="margin-top:6px"></div>
   <div class="row" style="justify-content:flex-end;margin:-8px 0 12px"><button class="ghost" id="all" hidden>Hepsini göster</button><button class="ghost" id="ren" style="min-height:32px;font-size:13px;padding:0 12px">✎ Şantiyeleri düzenle</button><button class="ghost" id="bell" hidden style="min-height:32px;font-size:13px;padding:0 12px">🔔 Bildirimleri aç</button><button class="ghost" id="logout" style="min-height:32px;font-size:13px;padding:0 12px">Çıkış</button></div>
   <div class="sites" id="sites" hidden></div>
 
@@ -638,7 +638,7 @@ async function loadProfiles(){if(!user)return;const ids=[...new Set([...rows.map
 }
 </script>
 <canvas id="snowfx" aria-hidden="true" style="position:fixed;left:0;top:0;width:100%;height:100vh;pointer-events:none;z-index:0"></canvas>
-<style>body{background:light-dark(#fff,#16171a)}header,main{position:relative;z-index:1}#addpanel{background:transparent;border-color:transparent}</style>
+<style>body{background:light-dark(#fff,#16171a)}header,main{position:relative;z-index:1}#addpanel{background:transparent;border-color:transparent;padding-top:8px}</style>
 <script>
 // Arka planda ince kar yağışı
 (()=>{

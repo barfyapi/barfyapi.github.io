@@ -633,7 +633,7 @@ async function loadProfiles(){if(!user)return;const ids=[...new Set([...rows.map
 })();
 }
 </script>
-<canvas id="snowfx" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0"></canvas>
+<canvas id="snowfx" aria-hidden="true" style="position:fixed;left:0;top:0;width:100%;height:100vh;pointer-events:none;z-index:0"></canvas>
 <style>body{background:light-dark(#fff,#16171a)}header,main{position:relative;z-index:1}#addpanel{background:transparent;border-color:transparent}</style>
 <script>
 // Arka planda ince kar yağışı
@@ -642,7 +642,7 @@ async function loadProfiles(){if(!user)return;const ids=[...new Set([...rows.map
   if(matchMedia('(prefers-reduced-motion: reduce)').matches){cv.remove();return}
   const ctx=cv.getContext('2d');let W=0,H=0,dpr=1,flakes=[],raf=0,last=0;
   const dark=()=>matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'||document.documentElement.dataset.theme==='dark';
-  function size(){dpr=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);const n=Math.round(Math.min(260,Math.max(80,W*H/4500)));while(flakes.length<n)flakes.push(mk(true));flakes.length=n}
+  function size(){const nw=innerWidth,nh=Math.max(innerHeight,(screen&&screen.height)||0);if(nw===W&&nh<=H)return;dpr=Math.min(2,window.devicePixelRatio||1);W=nw;H=Math.max(nh,H);cv.style.height=H+'px';cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);const n=Math.round(Math.min(260,Math.max(80,W*H/4500)));while(flakes.length<n)flakes.push(mk(true));flakes.length=n}
   function mk(any){const r=Math.random()*1+.7;return{x:Math.random()*W,y:any?Math.random()*H:-14,r,v:10+r*8+Math.random()*14,sw:Math.random()*Math.PI*2,sa:4+Math.random()*10,ss:.35+Math.random()*.6,o:.35+Math.random()*.5,rot:Math.random()*Math.PI,rs:(Math.random()-.5)*.6}}
   function frame(t){raf=requestAnimationFrame(frame);const dt=Math.min(.05,(t-(last||t))/1000);last=t;ctx.clearRect(0,0,W,H);const dk=dark();for(const f of flakes){f.y+=f.v*dt;f.sw+=f.ss*dt;const x=f.x+Math.sin(f.sw)*f.sa;f.rot+=f.rs*dt;if(f.y>H+12){Object.assign(f,mk(false))}ctx.fillStyle=`rgba(${dk?'190,210,240':'110,150,215'},${f.o})`;ctx.beginPath();ctx.ellipse(x,f.y,f.r*.75,f.r*1.25,f.rot*.4,0,Math.PI*2);ctx.fill()}}
   function start(){if(!raf){last=0;raf=requestAnimationFrame(frame)}}function stop(){cancelAnimationFrame(raf);raf=0}

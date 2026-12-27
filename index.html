@@ -145,6 +145,25 @@ input,select{min-height:46px;border:2px solid var(--line);border-radius:10px;pad
 #chips .ccol>button{min-height:30px;font-size:13px;padding:4px 11px;border-radius:15px;line-height:1.2}
 #chips .ccol .tag{font-size:9px;line-height:11px;padding:0 6px}
 #chips .parw{height:43px;margin-top:2px}
+/* İş ilerleme dairesi */
+#chips .pie{flex:0 0 52%;max-width:250px;align-self:flex-start;margin-top:6px;aspect-ratio:1}
+#chips .pie svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 6px rgba(0,0,0,.12))}
+.pie .seg{cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
+.pie .seg path{fill:var(--bg);stroke:var(--card);stroke-width:2.5;transition:fill .35s ease;transform-box:view-box;transform-origin:50% 50%}
+.pie .seg text{font-size:9.5px;font-weight:700;fill:var(--ink);pointer-events:none;text-anchor:middle;dominant-baseline:middle;transition:fill .35s}
+.pie .seg.done path{fill:#1f9d55}.pie .seg.done text{fill:#fff}
+.pie .seg.sel path{fill:var(--y)}.pie .seg.sel text{fill:#151515}
+.pie .seg.done.sel path{fill:#1f9d55;stroke:var(--y);stroke-width:4}.pie .seg.done.sel text{fill:#fff}
+.pie .hub{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pie .hub circle{fill:var(--card);stroke:var(--line);stroke-width:1.5;transition:fill .3s}
+.pie .hub text{font-size:10.5px;font-weight:800;text-anchor:middle;dominant-baseline:middle;fill:var(--ink);pointer-events:none}
+.pie .hub.act circle{fill:#1f9d55;stroke:#1f9d55}.pie .hub.act text{fill:#fff}
+.pie .hub.undo circle{fill:var(--bg);stroke:#c62828}.pie .hub.undo text{fill:#c62828}
+@keyframes pieIn{0%{opacity:0;transform:scale(.5);filter:blur(8px) drop-shadow(0 0 0 transparent)}100%{opacity:1;transform:none}}
+@keyframes segIn{from{opacity:0;transform:scale(.35)}to{opacity:1;transform:none}}
+.pie.enter svg{animation:pieIn .75s cubic-bezier(.2,.8,.2,1) both}
+.pie.enter .seg path{animation:segIn .65s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*70ms + .12s)}
+.pie.enter .seg text{animation:segIn .5s ease both;animation-delay:calc(var(--i)*70ms + .3s)}
 #chips .ccol>button.fly{animation:flyOut .5s cubic-bezier(.2,.85,.25,1) both}
 #chips .parw{all:unset;box-sizing:border-box;cursor:pointer;flex:0 0 auto;display:flex;flex-direction:column;justify-content:flex-end;height:48px;margin-top:8px;min-width:0;color:var(--ink);-webkit-tap-highlight-color:transparent;animation:chipsInR .3s ease}
 #chips .parw:focus-visible{outline:3px solid var(--y);outline-offset:2px;border-radius:4px}
@@ -451,7 +470,7 @@ $('pkAdd').onclick=async()=>{
   finally{$('pkAdd').disabled=false}
 };
 $('pkHist').addEventListener('click',async e=>{const b=e.target.closest('[data-rp]');if(!b)return;if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Emin misin?';setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.textContent='Sil'}},4000);return}try{await db.doc('repay/'+b.dataset.rp).delete()}catch(err){$('pkMsg').textContent='Silinemedi.'}});
-$('houses').addEventListener('click',e=>{const b=e.target.closest('[data-site]');if(!b)return;closeDeal();let v=b.dataset.site;if(v===$('fs').value&&!editId)v='';if(v!==$('fs').value){$('fs').value=v;if(!editId){$('fc').value='';catGroup=null;$('fx').value='';showField('desc',false);$('fd').value=today();showField('date',false)}}renderCats()});
+$('houses').addEventListener('click',e=>{const b=e.target.closest('[data-site]');if(!b)return;closeDeal();pieSel=null;let v=b.dataset.site;if(v===$('fs').value&&!editId)v='';if(v!==$('fs').value){$('fs').value=v;if(!editId){$('fc').value='';catGroup=null;$('fx').value='';showField('desc',false);$('fd').value=today();showField('date',false)}}renderCats()});
 let lastAnimKey=null,lastDepth=0,lastSite=null;
 function animChips(dir){const el=$('chips');el.classList.remove('slide-r','slide-l');void el.offsetWidth;el.classList.add(dir>0?'slide-r':'slide-l')}
 // Kategoriler seçilen evin içinden çıkıyormuş gibi
@@ -464,9 +483,27 @@ function colHtml(items,cur,csum){const leafSel=items.some(([c])=>c===cur&&!SUBCA
 function pathArrows(g){const segs=g.split(SEP),w=Math.min(24,60/segs.length).toFixed(1);return segs.map((n,k)=>`<button type="button" class="parw" data-up="${esc(segs.slice(0,k).join(SEP))}" style="flex-basis:${w}%;width:${w}%" aria-label="${esc(n)} (geri dön)" title="${esc(n)}"><span>${esc(n)}</span><i></i></button>`).join('')}
 // Kategori seçilince alttaki Tutar kısmı yukarı kayarak gelir
 function flipBelow(fn){const ch=$('chips'),els=[...$('f').children].filter(el=>el.compareDocumentPosition(ch)&Node.DOCUMENT_POSITION_PRECEDING);const r0=els.map(el=>el.getBoundingClientRect());fn();if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;els.forEach((el,i)=>{const r=el.getBoundingClientRect();if(!r0[i].height||!r.height)return;const dy=r0[i].top-r.top;if(Math.abs(dy)>2&&el.animate)el.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:420,easing:'cubic-bezier(.2,.8,.25,1)'})})}
+// İş ilerleme dairesi: şantiye seçilince (Ofis hariç) ilk kategorilerin yanında görünür
+const PIE=['Proje','Kaba İnşaat','Altyapı','İnce İnşaat','Çevre','İskan','Diğer'];
+let progress={},pieSel=null,pieShownFor=null;
+function pieHtml(s){
+  const done=progress[s]||{},n=PIE.length,R=104,r0=30,enter=pieShownFor!==s;pieShownFor=s;
+  const pt=(r,a)=>(r*Math.cos(a)).toFixed(2)+' '+(r*Math.sin(a)).toFixed(2);
+  let segs='';
+  PIE.forEach((name,i)=>{const a0=i/n*2*Math.PI-Math.PI/2,a1=(i+1)/n*2*Math.PI-Math.PI/2,am=(a0+a1)/2,rm=(R+r0)/2+4;
+    const d=`M${pt(r0,a0)}L${pt(R,a0)}A${R} ${R} 0 0 1 ${pt(R,a1)}L${pt(r0,a1)}A${r0} ${r0} 0 0 0 ${pt(r0,a0)}Z`;
+    const words=name.split(' '),tx=(rm*Math.cos(am)).toFixed(1),ty=(rm*Math.sin(am)).toFixed(1);
+    const label=words.length>1?`<text x="${tx}" y="${ty}"><tspan x="${tx}" dy="-0.55em">${esc(words[0])}</tspan><tspan x="${tx}" dy="1.1em">${esc(words.slice(1).join(' '))}</tspan></text>`:`<text x="${tx}" y="${ty}">${esc(name)}</text>`;
+    segs+=`<g class="seg${done[name]?' done':''}${pieSel===name?' sel':''}" data-seg="${esc(name)}" style="--i:${i}" role="button" tabindex="0" aria-label="${esc(name)}${done[name]?' (bitti)':''}"><path d="${d}"/>${label}</g>`});
+  const k=PIE.filter(x=>done[x]).length;
+  const hub=pieSel?(done[pieSel]?`<g class="hub undo" data-hub role="button" aria-label="${esc(pieSel)} geri al"><circle r="${r0-3}"/><text>Geri al</text></g>`:`<g class="hub act" data-hub role="button" aria-label="${esc(pieSel)} bitti"><circle r="${r0-3}"/><text>Bitti ✓</text></g>`):`<g class="hub"><circle r="${r0-3}"/><text>${k}/${n}</text></g>`;
+  return `<div class="pie${enter?' enter':''}"><svg viewBox="-110 -110 220 220" aria-label="İş ilerlemesi">${segs}${hub}</svg></div>`;
+}
+async function togglePie(name){const s=$('fs').value;if(s===''||!db)return;const cur=progress[s]||{},nv={...cur,[name]:!cur[name]};progress={...progress,[s]:nv};pieSel=null;renderCats();try{await db.doc('progress/s'+s).set(nv)}catch(e){$('fmsg').textContent='Kaydedilemedi.'}}
 function renderCats(){
   {const k=$('fs').value+'|'+(catGroup||''),d=catGroup?catGroup.split(SEP).length:0;if(k!==lastAnimKey){const site=$('fs').value,fromHouse=site!==''&&site!==lastSite&&!catGroup;const dir=lastAnimKey===null||d>=lastDepth?1:-1;lastAnimKey=k;lastDepth=d;lastSite=site;const tr=tapRect;tapRect=null;queueMicrotask(()=>fromHouse?animFromHouse():(dir>0&&tr)?flyFrom(tr.left+tr.width/2,tr.top+tr.height/2):animChips(dir))}}
   renderHouses();
+  if($('fs').value===''||catGroup)pieShownFor=null;
   if($('fs').value===''){$('chips').innerHTML='';$('cats').innerHTML='';$('lm3').hidden=true;$('catpill').hidden=true;$('prevPays').hidden=true;return}
   const s=+$('fs').value||0,cur=$('fc').value.trim();
   const csum=catSums(s);
@@ -484,9 +521,12 @@ function renderCats(){
   const list=catsFor(s);
   $('cats').innerHTML=list.map(c=>`<option value="${esc(c)}">`).join('');
   $('fc').placeholder='Örn. '+list[0];
-  $('chips').innerHTML=colHtml(list.map(c=>[c,c]),cur,csum);
+  $('chips').innerHTML=colHtml(list.map(c=>[c,c]),cur,csum)+(s!==0?pieHtml(String(s)):'');
+  if(s===0)pieShownFor=null;
 }
 $('chips').addEventListener('click',e=>{
+  {const sg=e.target.closest('[data-seg]');if(sg){pieSel=pieSel===sg.dataset.seg?null:sg.dataset.seg;renderCats();return}}
+  {const hb=e.target.closest('[data-hub]');if(hb){if(pieSel)togglePie(pieSel);return}}
   {const dl=e.target.closest('[data-deal]');if(dl){e.preventDefault();e.stopPropagation();openDeal(dl.dataset.deal);return}}
   {const up=e.target.closest('[data-up]');if(up){const to=up.dataset.up;catGroup=to&&SUBCATS[to]?to:null;$('fc').value=catGroup||'';flipBelow(renderCats);return}}
   const b=e.target.closest('[data-c]');if(!b)return;
@@ -634,6 +674,7 @@ async function loadProfiles(){if(!user)return;const ids=[...new Set([...rows.map
     $('imp').hidden=!!rows.length||s.metadata?.fromCache;
     render();loadProfiles();
   },err=>{clearTimeout(t);$('status').hidden=false;$('status').textContent='Veriler okunamadı. Bu hesabın erişim izni olmayabilir.'});
+  db.collection('progress').onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id.slice(1)]=d.data();progress=m;renderCats()},()=>{});
   db.collection('deals').onSnapshot(s=>{const m={};for(const d of s.docs){const x=d.data();m[dealKey(String(x.site),normCat(String(x.cat||'')))]=Number(x.amount)||0}deals=m;render()},()=>{});
   db.collection('repay').onSnapshot(s=>{repays=s.docs.map(d=>{const x=d.data();return{id:d.id,to:String(x.to||''),amount:Number(x.amount)||0,src:String(x.src||''),date:String(x.date||''),at:+x.at||0}});render()},()=>{});
 })();

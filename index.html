@@ -317,6 +317,10 @@ let siteHidden=[];
 let names=DEF.slice(),namesLoaded=false,rows=[],sel=null,editId=null,db=null,user=null,me=null,profiles={};
 
 $('fd').value=today();
+// Şantiye isimlerini son bilinen haliyle hemen göster (açılışta 'Şantiye 1, 2…' görünmesin)
+let namesKnown=false;
+try{const c=JSON.parse(localStorage.getItem('barfSites')||'null');if(c&&Array.isArray(c.names)&&c.names.length){names=c.names.map(String);siteHidden=Array.isArray(c.hidden)?c.hidden.map(Boolean):[];namesKnown=true}}catch(e){}
+const saveSites=()=>{try{localStorage.setItem('barfSites',JSON.stringify({names,hidden:siteHidden}))}catch(e){}};
 
 function fillSelect(){const v=$('fs').value;$('fs').innerHTML='<option value=""></option>'+names.map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join('');$('fs').value=v||(sel!=null?String(sel):'')}
 // Şantiye yönetimi: ad değiştir, kapat/aç, yeni şantiye ekle
@@ -425,7 +429,7 @@ function catsFor(s){const base=SITECATS[s]||DEFCATS;const used=[...new Set(rows.
 // Ofis için çok katlı ofis binası çizimi
 const OFFICE_SVG=`<svg viewBox="0 0 80 78" aria-hidden="true"><g stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path class="hb" d="M12 74V16a3 3 0 0 1 3-3h50a3 3 0 0 1 3 3v58z"/><path class="hb" d="M9 13h62" stroke-width="2.4"/><path class="hb" d="M6 74h68"/></g><g class="hw"><rect x="16.5" y="18" width="9.5" height="9" rx="1.2"/><rect x="28.8" y="18" width="9.5" height="9" rx="1.2"/><rect x="41.7" y="18" width="9.5" height="9" rx="1.2"/><rect x="54" y="18" width="9.5" height="9" rx="1.2"/><rect x="16.5" y="57" width="10.5" height="10" rx="1.2"/><rect x="53" y="57" width="10.5" height="10" rx="1.2"/></g><path class="hd" d="M31 74V59a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v15z"/><path d="M40 57v17" stroke="var(--bg)" stroke-width="1.5"/></svg>`;
 const HOUSE_SVG=`<svg viewBox="0 0 80 78" aria-hidden="true"><g stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path class="hb" d="M57 13h8v16h-8z"/><path class="hb" d="M12 35V71a3 3 0 0 0 3 3h50a3 3 0 0 0 3-3V35"/><path class="hb" d="M4 38 40 9l36 29" stroke-width="2.4"/></g><rect class="hd" x="34" y="60" width="12" height="14" rx="2"/></svg>`;
-function renderHouses(){const v=$('fs').value;$('houses').innerHTML=names.map((n,i)=>siteHidden[i]?'':`<button type="button" class="house" data-site="${i}" aria-pressed="${String(i)===v}" title="${esc(n)}">${i===0?OFFICE_SVG:HOUSE_SVG}<span>${esc(n)}</span></button>`).join('');{const s=v===''?null:+v;let i=0,o=0;for(const r of rows){if(s!==null&&r.site!==s)continue;if(isInc(r))i+=r.amount;else o+=r.amount}$('ssIn').textContent=tl.format(i);$('ssOut').textContent=tl.format(o);
+function renderHouses(){const v=$('fs').value;$('houses').innerHTML=!namesKnown?'':names.map((n,i)=>siteHidden[i]?'':`<button type="button" class="house" data-site="${i}" aria-pressed="${String(i)===v}" title="${esc(n)}">${i===0?OFFICE_SVG:HOUSE_SVG}<span>${esc(n)}</span></button>`).join('');{const s=v===''?null:+v;let i=0,o=0;for(const r of rows){if(s!==null&&r.site!==s)continue;if(isInc(r))i+=r.amount;else o+=r.amount}$('ssIn').textContent=tl.format(i);$('ssOut').textContent=tl.format(o);
 {let kc=0,kb=0,kp=0,ky=0;for(const r of rows){if(s!==null&&r.site!==s)continue;if(isInc(r))continue;if(r.debt)ky+=r.amount;else if(r.card)kc+=r.amount;else if(r.pocket)kp+=r.amount;else kb+=r.amount}const f0=new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY',maximumFractionDigits:0});$('paySrc').innerHTML=`<div class="pbox gtot" title="Toplam gider"><small>Gider</small><b>${tl.format(o)}</b></div><div class="pbox card" data-k="kart" role="button" tabindex="0" aria-pressed="${openSrc==='kart'}" title="Dokun: kartla ödenenler"><small>Kart</small><b>${f0.format(kc)}</b></div><div class="pbox" data-k="barf" role="button" tabindex="0" aria-pressed="${openSrc==='barf'}" title="Dokun: Barf Yapı'dan ödenenler"><small>Barf</small><b>${f0.format(kb)}</b></div><div class="pbox pock" data-k="cep" role="button" tabindex="0" aria-pressed="${openSrc==='cep'}" title="Dokun: cepten ödenenler"><small>Cebimden</small><b>${f0.format(kp)}</b></div><div class="pbox ysn" data-k="yasin" role="button" tabindex="0" aria-pressed="${openSrc==='yasin'}" title="Dokun: Yasin'den ödenenler"><small>Yasin</small><b>${f0.format(ky)}</b></div>${srcListHtml(s)}`}}
 {const ss=v===''?null:+v;let d=0;for(const r of rows){if(!r.debt)continue;if(ss!==null&&r.site!==ss)continue;d+=isInc(r)?r.amount:-r.amount}if(ss===null)for(const p of repays){if(p.src==='dovizci')d-=p.amount}d=Math.round(d*100)/100;const bx=$('ssDebtBox');bx.classList.toggle('neg',d<0);bx.classList.toggle('pos',d>0);$('ssDebt').textContent=(d>0?'+':d<0?'−':'')+tl.format(Math.abs(d))}
 updatePock()}
@@ -602,7 +606,7 @@ $('renf').addEventListener('submit',async e=>{
   try{
     if(!namesLoaded){await db.doc('meta/sites').get();namesLoaded=true}
     await db.doc('meta/sites').set({names:nn,hidden:hh});
-    names=nn.slice();siteHidden=hh.slice();if($('fs').value!==''&&siteHidden[+$('fs').value]){$('fs').value='';catGroup=null;$('fc').value=''}fillSelect();render();
+    names=nn.slice();siteHidden=hh.slice();namesKnown=true;saveSites();if($('fs').value!==''&&siteHidden[+$('fs').value]){$('fs').value='';catGroup=null;$('fc').value=''}fillSelect();render();
     $('rmsg').textContent='';$('renbox').classList.remove('on');
     $('fmsg').textContent='Şantiyeler kaydedildi.';
   }catch(err){$('rmsg').textContent='Kaydedilemedi. Tekrar deneyin.'}
@@ -665,7 +669,7 @@ async function loadProfiles(){if(!user)return;const ids=[...new Set([...rows.map
   try{me=user?await user.id():null}catch(e){}
   db.doc('meta/sites').onSnapshot(s=>{
     if(s.exists){const d=s.data();if(Array.isArray(d.names)&&d.names.length)names=d.names.map((x,i)=>String(x||DEF[i]||('Şantiye '+(i+1))));siteHidden=Array.isArray(d.hidden)?d.hidden.map(Boolean):[];if($('fs').value!==''&&siteHidden[+$('fs').value]&&!editId){$('fs').value='';catGroup=null;$('fc').value=''}}
-    if(!s.metadata?.fromCache)namesLoaded=true;
+    if(!s.metadata?.fromCache){namesLoaded=true;namesKnown=true;saveSites()}else if(s.exists){namesKnown=true}
     fillSelect();render();
   },()=>{});
   db.collection('expenses').onSnapshot(s=>{

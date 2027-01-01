@@ -323,8 +323,7 @@ td.a.inc{color:#1f9d55}
 .recs{display:flex;flex-direction:column}
 .dayH{font-weight:800;font-size:13px;color:var(--mut);padding:10px 4px 2px;margin-top:10px;border-top:2.5px solid #c026d3}
 .rec:has(+ .dayH),.rec:last-child{border-bottom:none}
-.rec{display:flex;align-items:center;gap:6px;padding:9px 4px;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.rec:hover{background:color-mix(in srgb,var(--y) 10%,transparent)}
+.rec{display:flex;align-items:center;gap:6px;padding:9px 4px;border-bottom:1px solid var(--line);font-size:14px}
 .rec .rs{flex:none;max-width:32%;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rec .rc{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rec .rc em{font-style:normal;color:var(--mut);font-size:12px}
@@ -415,7 +414,7 @@ function render(){
   {const who=r=>r.by?(r.by===me?'Ben':(profiles[r.by]?.name||'Ortak')):'';let out='',last=null;
    for(const r of vis){if(r.date!==last){last=r.date;out+=`<div class="dayH">${esc(fmtDate(r.date))}</div>`}
      const c=(r.cat||'').split(SEP).pop(),extra=[r.qty!=null?nf.format(r.qty)+' '+r.unit:'',r.desc].filter(Boolean).join(' · ');
-     out+=`<div class="rec" data-e="${esc(r.id)}" title="${esc(r.cat)} — düzenlemek için dokun"><span class="rs">${esc(names[r.site]||'')}</span><span class="rc">${esc(c)}${extra?` <em>${esc(extra)}</em>`:''}</span><span class="rw">${esc(who(r))}</span><span class="ra${isInc(r)?' inc':''}">${isInc(r)?'+':''}${tl.format(r.amount)}</span>${srcSel(r)}<button class="del" data-d="${esc(r.id)}">Sil</button></div>`}
+     out+=`<div class="rec" title="${esc(r.cat)}"><span class="rs">${esc(names[r.site]||'')}</span><span class="rc">${esc(c)}${extra?` <em>${esc(extra)}</em>`:''}</span><span class="rw">${esc(who(r))}</span><span class="ra${isInc(r)?' inc':''}">${isInc(r)?'+':''}${tl.format(r.amount)}</span>${srcSel(r)}<button class="del" data-d="${esc(r.id)}">Sil</button></div>`}
    $('tbl').innerHTML=`<div class="recs">${out}</div>`}
 }
 

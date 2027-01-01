@@ -225,6 +225,9 @@ td.a.inc{color:#1f9d55}
 .pkRow button{min-height:26px;padding:0 8px;font-size:11.5px;background:transparent;color:var(--red)}
 .pkRow button.sure{background:var(--red);color:#fff}
 .pkEmpty{color:var(--mut);padding:4px 0}
+.ss.debt{position:relative;margin-top:10px;padding-top:3px}
+.ss.debt .ytag{position:absolute;top:-9px;left:8px;font-style:normal;font-size:10px;line-height:13px;padding:0 7px;border-radius:8px;background:#fff;border:1.5px solid #cfcdc6;color:var(--mut);font-weight:700}
+.ss.debt b{margin-left:0}
 .ss.debt.neg{color:#c62828}.ss.debt.pos{color:#0b7a2f}.ss.debt{color:var(--mut)}
 #addpanel #bsenet[aria-pressed=true]{background:#d97706;border-color:#d97706;color:#fff}
 .pbox.snt{color:#b45309;background:#fdf3e3;border-color:#f0d3a8}.pbox.snt.late{color:#fff;background:#c62828;border-color:#c62828}
@@ -233,7 +236,7 @@ td.a.inc{color:#1f9d55}
 .pockPanel.snt .sb{display:flex;gap:2px}.pockPanel.snt .sb button[data-np]{color:#1f9d55}.pockPanel.snt .sb button[data-np].sure{background:#1f9d55;color:#fff}
 .paySrc .srcList{grid-row:2 / span 5}
 .paySrc{grid-row:1 / span 6!important}
-.ss.alc{color:#0b7a2f;cursor:pointer;font-size:11.5px;line-height:18px;padding:0 8px;background:#e6f4ea;border-color:#b9dfc4}
+.ss.alc{display:none!important;color:#0b7a2f;cursor:pointer;font-size:11.5px;line-height:18px;padding:0 8px;background:#e6f4ea;border-color:#b9dfc4}
 .ss.todo{display:none!important;color:#1d4ed8;cursor:pointer;font-size:11.5px;line-height:18px;padding:0 8px;background:#e8eefc;border-color:#c3d1f5}
 .ss.alc[aria-expanded=true],.ss.todo[aria-expanded=true]{box-shadow:0 0 0 1.5px currentColor}
 .pockPanel.alcP{border-color:#b9dfc4;background:color-mix(in srgb,#1f9d55 6%,var(--card))}.pockPanel.alcP .pkHead{color:#0b7a2f}
@@ -260,7 +263,7 @@ td.a.inc{color:#1f9d55}
   <section class="panel" id="addpanel">
     <h2 style="font-size:22px;margin-bottom:14px" id="ftitle">Harcama ekle</h2>
     <form id="f" autocomplete="off">
-      <div class="siteStats" id="siteStats" aria-live="polite"><div class="paySrc" id="paySrc" aria-label="Giderin nereden ödendiği"></div><div class="ss in"><span class="lbl">Gelir</span><b id="ssIn">—</b></div><div class="ss out" hidden>Gider: <b id="ssOut">—</b></div><div class="ss debt" id="ssDebtBox">Yasin: <b id="ssDebt">—</b></div><div class="ss alc" id="ssAlc" role="button" tabindex="0" aria-expanded="false">Alacak: <b id="ssAlcV">₺0</b></div><span id="ssTodo" hidden><b id="ssTodoV"></b></span><div class="ss pock" id="ssPockBox" role="button" tabindex="0" aria-expanded="false" hidden>Cebimden: <b id="ssPock">—</b> <span class="pkArrow">▾</span></div></div>
+      <div class="siteStats" id="siteStats" aria-live="polite"><div class="paySrc" id="paySrc" aria-label="Giderin nereden ödendiği"></div><div class="ss in"><span class="lbl">Gelir</span><b id="ssIn">—</b></div><div class="ss out" hidden>Gider: <b id="ssOut">—</b></div><div class="ss debt" id="ssDebtBox"><i class="ytag">Yasin</i><b id="ssDebt">—</b></div><div class="ss alc" id="ssAlc" role="button" tabindex="0" aria-expanded="false">Alacak: <b id="ssAlcV">₺0</b></div><span id="ssTodo" hidden><b id="ssTodoV"></b></span><div class="ss pock" id="ssPockBox" role="button" tabindex="0" aria-expanded="false" hidden>Cebimden: <b id="ssPock">—</b> <span class="pkArrow">▾</span></div></div>
       <div id="pockPanel" class="pockPanel" hidden>
         <div class="pkHead"><b>Cebimden ödenenler</b><button type="button" id="pkClose" aria-label="Kapat">✕</button></div>
         <div id="pkBal" class="pkBal"></div>

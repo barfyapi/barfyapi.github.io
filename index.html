@@ -320,6 +320,17 @@ td.a.inc{color:#1f9d55}
 
 <style>
 .filters{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.recs{display:flex;flex-direction:column}
+.dayH{font-weight:800;font-size:13px;color:var(--mut);padding:14px 4px 4px;border-bottom:2px solid var(--line)}
+.rec{display:flex;align-items:center;gap:6px;padding:9px 4px;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rec:hover{background:color-mix(in srgb,var(--y) 10%,transparent)}
+.rec .rs{flex:none;max-width:32%;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec .rc{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec .rc em{font-style:normal;color:var(--mut);font-size:12px}
+.rec .rw{flex:none;color:var(--mut);font-size:12px}
+.rec .ra{flex:none;font-weight:800;white-space:nowrap}.rec .ra.inc{color:#1f9d55}
+.rec .srcsel{margin-left:0;flex:none}
+.rec .del{flex:none;min-height:30px;padding:0 6px;font-size:13px}
 .filters input{flex:1 1 220px;width:auto}.filters select{flex:0 1 220px;width:auto}
 table{width:100%;border-collapse:collapse;background:var(--card);border-radius:14px;overflow:hidden}
 th,td{padding:10px 12px;text-align:start;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -334,7 +345,7 @@ td.act button{min-height:40px;padding:0 10px;font-size:14px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
   <section class="list" style="margin-bottom:40px">
-    <div class="filters"><input id="q" type="search" placeholder="Not veya kategoride ara"><select id="mf"><option value="">Tüm aylar</option></select></div>
+    <div class="filters"><input id="q" type="search" hidden><select id="mf"><option value="">Tüm aylar</option></select></div>
     <div id="tbl"></div>
   </section>
   <section class="panel" id="xl" style="margin-bottom:40px">
@@ -399,7 +410,12 @@ function render(){
   const q=$('q').value.trim().toLocaleLowerCase('tr'),m=$('mf').value;
   const vis=rows.filter(r=>(sel===null||r.site===sel)&&(!m||(r.date||'').startsWith(m))&&(!q||(r.cat+' '+r.desc).toLocaleLowerCase('tr').includes(q)));
   if(!vis.length){$('tbl').innerHTML=`<div class="empty">${rows.length?'Bu filtreye uyan harcama yok.':'Henüz harcama yok. İlk harcamayı yukarıdan ekleyin.'}</div>`;return}
-  $('tbl').innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>Tarih</th><th>Şantiye</th><th>Kategori</th><th>Miktar</th><th>Not</th><th>Ekleyen</th><th style="text-align:end">Tutar</th><th></th></tr></thead><tbody>${vis.map(r=>`<tr><td><input type="date" class="dtin" data-dt="${esc(r.id)}" value="${esc(r.date)}" aria-label="Tarihi değiştir"></td><td>${esc(names[r.site])}</td><td>${esc(r.cat)}</td><td>${r.qty!=null?nf.format(r.qty)+' '+esc(r.unit):''}</td><td>${esc(r.desc)}</td><td class="who">${esc(r.by?(r.by===me?'Ben':(profiles[r.by]?.name||'Ortak')):'')}</td><td class="a${isInc(r)?' inc':''}">${isInc(r)?'+':''}${tl.format(r.amount)}${srcSel(r)}</td><td class="act"><button class="ghost" data-e="${esc(r.id)}">Düzenle</button> <button class="del" data-d="${esc(r.id)}">Sil</button></td></tr>`).join('')}</tbody></table></div>`;
+  // Kayıt defteri: günün tarihi bir kez, altında her kayıt tek satır
+  {const who=r=>r.by?(r.by===me?'Ben':(profiles[r.by]?.name||'Ortak')):'';let out='',last=null;
+   for(const r of vis){if(r.date!==last){last=r.date;out+=`<div class="dayH">${esc(fmtDate(r.date))}</div>`}
+     const c=(r.cat||'').split(SEP).pop(),extra=[r.qty!=null?nf.format(r.qty)+' '+r.unit:'',r.desc].filter(Boolean).join(' · ');
+     out+=`<div class="rec" data-e="${esc(r.id)}" title="${esc(r.cat)} — düzenlemek için dokun"><span class="rs">${esc(names[r.site]||'')}</span><span class="rc">${esc(c)}${extra?` <em>${esc(extra)}</em>`:''}</span><span class="rw">${esc(who(r))}</span><span class="ra${isInc(r)?' inc':''}">${isInc(r)?'+':''}${tl.format(r.amount)}</span>${srcSel(r)}<button class="del" data-d="${esc(r.id)}">Sil</button></div>`}
+   $('tbl').innerHTML=`<div class="recs">${out}</div>`}
 }
 
 const SITECATS={0:['Yemek','Mazot','Kömür','Maaş','Ek Proje','Diğer']};
@@ -736,7 +752,7 @@ $('tbl').addEventListener('change',async e=>{const i=e.target.closest('.dtin');i
 $('tbl').addEventListener('change',async e=>{const s=e.target.closest('.srcsel');if(!s||!db)return;const v=s.value;s.className='srcsel s-'+v;try{await db.doc('expenses/'+s.dataset.src).update({debt:v==='yasin',pocket:v==='cep',card:v==='kart'});$('fmsg').textContent='Ödeme şekli değiştirildi: '+s.options[s.selectedIndex].text}catch(err){$('fmsg').textContent='Değiştirilemedi.';render()}});
 $('tbl').addEventListener('click',e=>{const i=e.target.closest('.dtin');if(i&&i.showPicker){try{i.showPicker()}catch(err){}}});
 $('tbl').addEventListener('click',async e=>{
-  const ed=e.target.closest('[data-e]'),dl=e.target.closest('[data-d]');
+  const ed=e.target.closest('.srcsel,.del')?null:e.target.closest('[data-e]'),dl=e.target.closest('[data-d]');
   if(ed){const r=rows.find(x=>x.id===ed.dataset.e);if(!r)return;editId=r.id;$('fs').value=String(r.site);$('fd').value=r.date;$('fc').value=r.cat;$('fx').value=r.desc;$('fa').value=grp(Math.round(r.amount));$('fm3').value=r.qty!=null?String(r.qty).replace('.',','):'';$('bdebt').setAttribute('aria-pressed',String(!!r.debt));$('bpock').setAttribute('aria-pressed',String(!!r.pocket));$('bcard').setAttribute('aria-pressed',String(!!r.card));$('bsenet').setAttribute('aria-pressed','false');$('bsenet').hidden=true;updVade();showField('date',true);showField('desc',true);catGroup=groupOf(r.cat);renderCats();$('ftitle').textContent='Harcamayı düzenle';$('addpanel').classList.add('editing');$('fsub').textContent='Kaydet';$('fcan').hidden=false;$('f').scrollIntoView({behavior:'smooth',block:'center'});return}
   if(dl){
     if(!dl.classList.contains('sure')){dl.classList.add('sure');dl.textContent='Emin misin?';setTimeout(()=>{if(dl.isConnected){dl.classList.remove('sure');dl.textContent='Sil'}},4000);return}

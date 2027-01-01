@@ -331,7 +331,8 @@ td.a.inc{color:#1f9d55}
 .rec .rc{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rec .rc em{font-style:normal;color:var(--mut);font-size:12px}
 .rec .rw{flex:none;color:var(--mut);font-size:12px}
-.rec .ra{flex:none;font-weight:800;white-space:nowrap}.rec .ra.inc{color:#1f9d55}
+.rec .ra{flex:none;font-weight:800;white-space:nowrap;cursor:pointer;border-bottom:1px dashed transparent}.rec .ra:hover{border-bottom-color:currentColor}
+.rec .amtin{flex:none;width:110px;min-height:32px;padding:2px 8px;font-size:15px;font-weight:800;text-align:end;border-color:var(--y)}.rec .ra.inc{color:#1f9d55}
 .rec .srcsel{margin-left:0;flex:none}
 .rec .del{flex:none;min-height:30px;padding:0 6px;font-size:13px}
 .filters input{flex:1 1 220px;width:auto}.filters select{flex:0 1 220px;width:auto}
@@ -381,6 +382,7 @@ let repays=[];
 let deals={};
 let siteHidden=[];
 let notes=[];
+let amtEditing=false;
 let recvs=[],todos=[];
 let names=DEF.slice(),namesLoaded=false,rows=[],sel=null,editId=null,db=null,user=null,me=null,profiles={};
 
@@ -414,10 +416,11 @@ function render(){
   const vis=rows.filter(r=>(sel===null||r.site===sel)&&(!m||(r.date||'').startsWith(m))&&(!q||(r.cat+' '+r.desc).toLocaleLowerCase('tr').includes(q)));
   if(!vis.length){$('tbl').innerHTML=`<div class="empty">${rows.length?'Bu filtreye uyan harcama yok.':'Henüz harcama yok. İlk harcamayı yukarıdan ekleyin.'}</div>`;return}
   // Kayıt defteri: günün tarihi bir kez, altında her kayıt tek satır
+  if(amtEditing)return;
   {const who=r=>r.by?(r.by===me?'Ben':(profiles[r.by]?.name||'Ortak')):'';let out='',last=null;
    for(const r of vis){if(r.date!==last){last=r.date;out+=`<div class="dayH">${esc(fmtDate(r.date))}</div>`}
      const c=(r.cat||'').split(SEP).pop(),extra=[r.qty!=null?nf.format(r.qty)+' '+r.unit:'',r.desc].filter(Boolean).join(' · ');
-     out+=`<div class="rec" title="${esc(r.cat)}"><span class="rs">${esc(names[r.site]||'')}</span><span class="rc">${esc(c)}${extra?` <em>${esc(extra)}</em>`:''}</span><span class="rw">${esc(who(r))}</span><span class="ra${isInc(r)?' inc':''}">${isInc(r)?'+':''}${tl.format(r.amount)}</span>${srcSel(r)}<button class="del" data-d="${esc(r.id)}">Sil</button></div>`}
+     out+=`<div class="rec" title="${esc(r.cat)}"><span class="rs">${esc(names[r.site]||'')}</span><span class="rc">${esc(c)}${extra?` <em>${esc(extra)}</em>`:''}</span><span class="rw">${esc(who(r))}</span><span class="ra${isInc(r)?' inc':''}" data-amt="${esc(r.id)}" role="button" tabindex="0" title="Tutarı değiştirmek için dokun">${isInc(r)?'+':''}${tl.format(r.amount)}</span>${srcSel(r)}<button class="del" data-d="${esc(r.id)}">Sil</button></div>`}
    $('tbl').innerHTML=`<div class="recs">${out}</div>`}
 }
 
@@ -753,6 +756,16 @@ $('f').addEventListener('submit',async e=>{
 
 $('tbl').addEventListener('change',async e=>{const i=e.target.closest('.dtin');if(!i||!db)return;const r=rows.find(x=>x.id===i.dataset.dt);if(!r||!i.value||i.value===r.date)return;try{await db.doc('expenses/'+r.id).update({date:i.value});$('fmsg').textContent='Tarih güncellendi: '+fmtDate(i.value)}catch(err){i.value=r.date;$('fmsg').textContent='Tarih değiştirilemedi.'}});
 $('tbl').addEventListener('change',async e=>{const s=e.target.closest('.srcsel');if(!s||!db)return;const v=s.value;s.className='srcsel s-'+v;try{await db.doc('expenses/'+s.dataset.src).update({debt:v==='yasin',pocket:v==='cep',card:v==='kart'});$('fmsg').textContent='Ödeme şekli değiştirildi: '+s.options[s.selectedIndex].text}catch(err){$('fmsg').textContent='Değiştirilemedi.';render()}});
+// Kayıt listesinde tutara dokununca yerinde değiştir
+$('tbl').addEventListener('click',e=>{const sp=e.target.closest('.ra[data-amt]');if(!sp||amtEditing||!db)return;const r=rows.find(x=>x.id===sp.dataset.amt);if(!r)return;
+  amtEditing=true;const inp=document.createElement('input');inp.className='amtin';inp.inputMode='numeric';inp.value=grp(Math.round(r.amount));inp.setAttribute('aria-label','Yeni tutar');sp.replaceWith(inp);inp.focus();inp.select();
+  inp.addEventListener('input',()=>{inp.value=grp(inp.value)});
+  let done=false;const finish=async save=>{if(done)return;done=true;const v=Math.round(parseAmt(inp.value));amtEditing=false;
+    if(save&&v>0&&v!==Math.round(r.amount)){try{await db.doc('expenses/'+r.id).update({amount:v});$('fmsg').textContent='Tutar güncellendi: '+tl.format(v)}catch(err){$('fmsg').textContent='Tutar değiştirilemedi.'}}
+    render()};
+  inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();finish(true)}else if(ev.key==='Escape'){finish(false)}});
+  inp.addEventListener('blur',()=>finish(true));
+});
 $('tbl').addEventListener('click',e=>{const i=e.target.closest('.dtin');if(i&&i.showPicker){try{i.showPicker()}catch(err){}}});
 $('tbl').addEventListener('click',async e=>{
   const ed=e.target.closest('.srcsel,.del')?null:e.target.closest('[data-e]'),dl=e.target.closest('[data-d]');

@@ -483,8 +483,8 @@ const dealKey=(s,c)=>s+'|'+c;
 const hashId=str=>{let h=0;for(const ch of str)h=(h*31+ch.codePointAt(0))|0;return (h>>>0).toString(36)};
 const dealDocId=(s,c)=>'d'+s+'_'+hashId(c);
 // Alt rozet: alt kategorisi olan düğmelerde, seçili şantiyede o grubun altına yapılan tüm harcamaların toplamı
-function catSums(s){const m={};for(const r of rows){if(r.site!==s||isInc(r))continue;const segs=(r.cat||'').split(SEP);for(let k=1;k<segs.length;k++){const p=segs.slice(0,k).join(SEP);m[p]=(m[p]||0)+r.amount}}return m}
-const sumTag=(c,m)=>SUBCATS[c]&&m[c]>0?`<i class="tag sum" title="Bu grubun altındaki harcamaların toplamı">${esc(tl.format(m[c]))}</i>`:'';
+function catSums(s){const m={};for(const r of rows){if(r.site!==s)continue;const inc=isInc(r),segs=(r.cat||'').split(SEP);for(let k=1;k<=segs.length;k++){if(inc&&k<segs.length)continue;const p=segs.slice(0,k).join(SEP);m[p]=(m[p]||0)+r.amount}}return m}
+const sumTag=(c,m)=>m[c]>0?`<i class="tag sum" title="Bu grubun altındaki harcamaların toplamı">${esc(tl.format(m[c]))}</i>`:'';
 // "İşçilik" adındaki tüm son kategoriler de pazarlık rozeti alır
 const hasDeal=c=>DEALCATS.has(c)||(c.split(SEP).pop()==='İşçilik'&&!SUBCATS[c]);
 const tagOf=c=>{if(!hasDeal(c))return '';const v=deals[dealKey($('fs').value,c)];return `<i class="tag deal${v!=null?' set':''}" data-deal="${esc(c)}" title="Pazarlık rozeti — dokun, anlaştığın bedeli yaz">${v!=null?esc(tl.format(v)):'Pazarlık'}</i>`};

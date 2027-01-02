@@ -326,7 +326,7 @@ td.a.inc{color:#1f9d55}
       <div class="chips" id="chips"></div>
       <div id="dealBox" class="dealBox" hidden><div class="dlbl" id="dealLbl"></div><input id="dealAmt" inputmode="numeric" placeholder="Pazarlık tutarı (₺)" aria-label="Pazarlık tutarı"><button type="button" id="dealSave" class="go">Kaydet</button><button type="button" id="dealDel" class="ghost">Sil</button><button type="button" id="dealClose" class="ghost" aria-label="Kapat">✕</button></div>
       <label id="ldesc" hidden>Not<input id="fx" placeholder="Örn. 2 ton Ø12 demir"></label>
-      <label><span class="tlab">Tutar (₺)<span id="catpill" class="catpill" hidden></span><span id="prevPays" class="prevPays" hidden></span></span><input id="fa" inputmode="numeric" placeholder="0" required></label>
+      <label><span class="tlab">Tutar (₺)<span id="catpill" class="catpill" hidden></span><span id="prevPays" class="prevPays" hidden></span></span><input id="fa" inputmode="numeric" placeholder="0"></label>
       <label id="lvade" hidden><span class="tlab">Senet vade tarihi<span id="snPrev" class="prevPays" hidden></span></span><input type="date" id="fv"></label>
       <label id="lm3" hidden><span id="lqty">Miktar</span><input id="fm3" inputmode="decimal" placeholder="Örn. 12,5"></label>
       <div class="row"><button class="go" type="submit" id="fsub">Ekle</button><span id="okmark" class="okmark" role="status"></span><button class="ghost" type="button" id="bdate" hidden>+ Tarih</button><button class="ghost" type="button" id="bdesc">+ Not</button><button class="ghost" type="button" id="bdebt" aria-pressed="false">Yasin</button><button class="ghost" type="button" id="bpock" aria-pressed="false">Cebimden</button><button class="ghost" type="button" id="bcard" aria-pressed="false">Kart</button><button class="ghost" type="button" id="bsenet" aria-pressed="false">Senet</button><button class="ghost" type="button" id="fcan" hidden>Vazgeç</button></div>
@@ -768,13 +768,14 @@ $('fcan').onclick=resetForm;
 
 $('f').addEventListener('submit',async e=>{
   e.preventDefault();
-  const amount=Math.round(parseAmt($('fa').value));
+  const amount=$('fa').value.trim()===''?0:Math.round(parseAmt($('fa').value));
   if($('fs').value===''){$('fmsg').textContent='Önce bir şantiye seçin.';return}
   if(!$('fc').value.trim()){$('fmsg').textContent='Önce bir kategori seçin.';$('chips').scrollIntoView({behavior:'smooth',block:'center'});return}
-  if(!(amount>0)){$('fmsg').textContent='Tutarı sayı olarak girin, örn. 12.500';return}
+  if(!(amount>=0)){$('fmsg').textContent='Tutarı sayı olarak girin, örn. 12.500';return}
   if(!db){$('fmsg').textContent='Bağlantı yok, kayıt yapılamadı.';return}
   if(!editId&&$('bsenet').getAttribute('aria-pressed')==='true'){
     if(isInc({cat:$('fc').value.trim()})){$('fmsg').textContent='Senet sadece gider kategorileri için.';return}
+    if(!(amount>0)){$('fmsg').textContent='Senet için tutar girin.';return}
     const due=$('fv').value;if(!due){$('fmsg').textContent='Senedin vade tarihini seç.';$('fv').focus();return}
     const nid='n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     $('fsub').disabled=true;
@@ -805,7 +806,7 @@ $('tbl').addEventListener('click',e=>{const sp=e.target.closest('.ra[data-amt]')
   amtEditing=true;const inp=document.createElement('input');inp.className='amtin';inp.inputMode='numeric';inp.value=grp(Math.round(r.amount));inp.setAttribute('aria-label','Yeni tutar');sp.replaceWith(inp);inp.focus();inp.select();
   inp.addEventListener('input',()=>{inp.value=grp(inp.value)});
   let done=false;const finish=async save=>{if(done)return;done=true;const v=Math.round(parseAmt(inp.value));amtEditing=false;
-    if(save&&v>0&&v!==Math.round(r.amount)){try{await db.doc('expenses/'+r.id).update({amount:v});$('fmsg').textContent='Tutar güncellendi: '+tl.format(v)}catch(err){$('fmsg').textContent='Tutar değiştirilemedi.'}}
+    if(save&&v>=0&&v!==Math.round(r.amount)){try{await db.doc('expenses/'+r.id).update({amount:v});$('fmsg').textContent='Tutar güncellendi: '+tl.format(v)}catch(err){$('fmsg').textContent='Tutar değiştirilemedi.'}}
     render()};
   inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();finish(true)}else if(ev.key==='Escape'){finish(false)}});
   inp.addEventListener('blur',()=>finish(true));

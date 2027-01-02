@@ -228,6 +228,8 @@ td.a.inc{color:#1f9d55}
 .ss.debt{position:relative;margin-top:10px;padding-top:3px}
 .ss.debt .ytag{position:absolute;top:-9px;left:8px;font-style:normal;font-size:10px;line-height:13px;padding:0 7px;border-radius:8px;background:#fff;border:1.5px solid #cfcdc6;color:var(--mut);font-weight:700}
 .ss.debt b{margin-left:0}
+.ss.debt.old{cursor:pointer;-webkit-tap-highlight-color:transparent;color:var(--blk)}.ss.debt.old[aria-expanded=true]{box-shadow:0 0 0 1.5px #8a8780}
+.pockPanel.oldP{border-color:#cfcdc6;background:var(--card)}.pockPanel.oldP .pkHead{color:var(--ink)}.oldP .pkForm .go{min-height:38px;padding:0 18px}.oldP .msg{min-height:0;margin-top:0}.oldNote{font-size:12px;color:var(--mut)}
 .ss.debt.neg{color:#c62828}.ss.debt.pos{color:#0b7a2f}.ss.debt{color:var(--mut)}
 #addpanel #bsenet[aria-pressed=true]{background:#d97706;border-color:#d97706;color:#fff}
 .pbox.snt{color:#b45309;background:#fdf3e3;border-color:#f0d3a8}.pbox.snt.late{color:#fff;background:#c62828;border-color:#c62828}
@@ -263,7 +265,19 @@ td.a.inc{color:#1f9d55}
   <section class="panel" id="addpanel">
     <h2 style="font-size:22px;margin-bottom:14px" id="ftitle">Harcama ekle</h2>
     <form id="f" autocomplete="off">
-      <div class="siteStats" id="siteStats" aria-live="polite"><div class="paySrc" id="paySrc" aria-label="Giderin nereden ödendiği"></div><div class="ss in"><span class="lbl">Gelir</span><b id="ssIn">—</b></div><div class="ss out" hidden>Gider: <b id="ssOut">—</b></div><div class="ss debt" id="ssDebtBox"><i class="ytag">Yasin</i><b id="ssDebt">—</b></div><div class="ss alc" id="ssAlc" role="button" tabindex="0" aria-expanded="false">Alacak: <b id="ssAlcV">₺0</b></div><span id="ssTodo" hidden><b id="ssTodoV"></b></span><div class="ss pock" id="ssPockBox" role="button" tabindex="0" aria-expanded="false" hidden>Cebimden: <b id="ssPock">—</b> <span class="pkArrow">▾</span></div></div>
+      <div class="siteStats" id="siteStats" aria-live="polite"><div class="paySrc" id="paySrc" aria-label="Giderin nereden ödendiği"></div><div class="ss in"><span class="lbl">Gelir</span><b id="ssIn">—</b></div><div class="ss out" hidden>Gider: <b id="ssOut">—</b></div><div class="ss debt" id="ssDebtBox"><i class="ytag">Yasin</i><b id="ssDebt">—</b></div><div class="ss debt old" id="ssOld" role="button" tabindex="0" aria-expanded="false" aria-controls="oldPanel" title="Eski inşaatlardan kalanlar (sadece bilgi)"><i class="ytag">Eskiden kalanlar</i><b id="ssOldV">+ Ekle</b></div><div class="ss alc" id="ssAlc" role="button" tabindex="0" aria-expanded="false">Alacak: <b id="ssAlcV">₺0</b></div><span id="ssTodo" hidden><b id="ssTodoV"></b></span><div class="ss pock" id="ssPockBox" role="button" tabindex="0" aria-expanded="false" hidden>Cebimden: <b id="ssPock">—</b> <span class="pkArrow">▾</span></div></div>
+      <div id="oldPanel" class="pockPanel oldP" hidden>
+        <div class="pkHead"><b>Eskiden kalanlar</b><button type="button" id="oldClose" aria-label="Kapat">✕</button></div>
+        <div class="oldNote">Sadece bilgi içindir, gelir gider hesabına girmez.</div>
+        <div id="oldList" class="pkHist"></div>
+        <div class="pkForm">
+          <input id="oldWho" maxlength="60" placeholder="Kimde / hangi iş" aria-label="Kimde kaldı">
+          <input id="oldAmt" inputmode="numeric" placeholder="Tutar (₺)" aria-label="Kalan tutar">
+          <button type="button" id="oldAdd" class="go">Ekle</button>
+          <button type="button" id="oldCancel" class="ghost" style="min-height:38px" hidden>Vazgeç</button>
+        </div>
+        <div id="oldMsg" class="msg" role="status"></div>
+      </div>
       <div id="pockPanel" class="pockPanel" hidden>
         <div class="pkHead"><b>Cebimden ödenenler</b><button type="button" id="pkClose" aria-label="Kapat">✕</button></div>
         <div id="pkBal" class="pkBal"></div>
@@ -384,6 +398,7 @@ let siteHidden=[];
 let notes=[];
 let amtEditing=false;
 let recvs=[],todos=[];
+let olds=[],oldEdit=null;
 let names=DEF.slice(),namesLoaded=false,rows=[],sel=null,editId=null,db=null,user=null,me=null,profiles={};
 
 $('fd').value=today();
@@ -589,6 +604,35 @@ $('todoList').addEventListener('click',async e=>{const c=e.target.closest('[data
   if(c){const t=todos.find(x=>x.id===c.dataset.tc);if(t)try{await db.doc('todos/'+t.id).update({done:!t.done,doneAt:!t.done?today():''})}catch(err){$('todoMsg').textContent='Değiştirilemedi.'}return}
   if(d){if(!d.classList.contains('sure')){d.classList.add('sure');d.textContent='Emin misin?';setTimeout(()=>{if(d.isConnected){d.classList.remove('sure');d.textContent='Sil'}},4000);return}
     try{await db.doc('todos/'+d.dataset.td).delete()}catch(err){$('todoMsg').textContent='Silinemedi.'}}});
+// Eskiden kalanlar: eski inşaatlardan kalan paralar. Sadece bilgi, hiçbir toplama girmez
+function renderOld(){
+  $('ssOldV').textContent=olds.length?tl.format(olds.reduce((a,o)=>a+o.amount,0)):'+ Ekle';
+  if($('oldPanel').hidden)return;
+  $('oldList').innerHTML=olds.length?olds.map(o=>`<div class="pkRow"><span></span><span class="tx">${esc(o.who)}</span><span class="t">${esc(tl.format(o.amount))}</span><span class="sb"><button type="button" class="ok" data-oe="${esc(o.id)}">Düzelt</button><button type="button" data-od="${esc(o.id)}">Sil</button></span></div>`).join(''):'<div class="pkEmpty">Henüz kayıt yok.</div>'}
+function oldForm(o){oldEdit=o?o.id:null;$('oldWho').value=o?o.who:'';$('oldAmt').value=o?grp(Math.round(o.amount)):'';$('oldAdd').textContent=o?'Kaydet':'Ekle';$('oldCancel').hidden=!o}
+function toggleOld(o){const p=$('oldPanel');o=o??p.hidden;p.hidden=!o;$('ssOld').setAttribute('aria-expanded',String(o));if(!o){oldForm(null);$('oldMsg').textContent=''}renderOld()}
+$('ssOld').addEventListener('click',()=>toggleOld());
+$('ssOld').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleOld()}});
+$('oldClose').onclick=()=>toggleOld(false);
+$('oldCancel').onclick=()=>oldForm(null);
+$('f').addEventListener('reset',()=>oldForm(null));
+$('oldAmt').addEventListener('input',()=>{$('oldAmt').value=grp($('oldAmt').value)});
+$('oldWho').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('oldAmt').focus()}});
+$('oldAmt').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('oldAdd').click()}});
+$('oldAdd').onclick=async()=>{const m=$('oldMsg'),who=$('oldWho').value.trim(),amount=Math.round(parseAmt($('oldAmt').value)),prev=olds.find(o=>o.id===oldEdit);
+  if(!who){m.textContent='Kimde kaldığını yaz.';$('oldWho').focus();return}
+  if(!(amount>0)){m.textContent='Tutarı yaz.';$('oldAmt').focus();return}
+  if(!db){m.textContent='Bağlantı yok.';return}
+  $('oldAdd').disabled=true;
+  const w=db.doc('olds/'+(oldEdit||rid('o'))).set({who,amount,by:prev?.by||me||'',at:prev?.at||Date.now()});
+  w.catch(()=>{m.textContent='Kaydedilemedi.'});
+  try{await Promise.race([w,new Promise(r=>setTimeout(r,1500))]);oldForm(null);m.textContent='✓ Kaydedildi';setTimeout(()=>{if(m.textContent==='✓ Kaydedildi')m.textContent=''},3000)}catch(e){}
+  finally{$('oldAdd').disabled=false}};
+$('oldList').addEventListener('click',async e=>{const ed=e.target.closest('[data-oe]'),d=e.target.closest('[data-od]');
+  if(ed){const o=olds.find(x=>x.id===ed.dataset.oe);if(o){oldForm(o);$('oldAmt').focus()}return}
+  if(!d||!db)return;
+  if(!d.classList.contains('sure')){d.classList.add('sure');d.textContent='Emin misin?';setTimeout(()=>{if(d.isConnected){d.classList.remove('sure');d.textContent='Sil'}},4000);return}
+  try{if(oldEdit===d.dataset.od)oldForm(null);await db.doc('olds/'+d.dataset.od).delete()}catch(err){$('oldMsg').textContent='Silinemedi.'}});
 for(const id of ['alcAmt','todoAmt']){const el=$(id);el.addEventListener('input',()=>{el.value=grp(el.value)})}
 // Kart/Barf/Cebimden/Yasin kutusuna dokununca yanında tarih ve tutar listesi
 let openSrc=null;
@@ -862,6 +906,7 @@ async function loadProfiles(){if(!user)return;const ids=[...new Set([...rows.map
   db.collection('progress').onSnapshot(s=>{const m={};for(const d of s.docs)m[d.id.slice(1)]=d.data();progress=m;renderCats()},()=>{});
   db.collection('notes').onSnapshot(s=>{notes=s.docs.map(d=>{const x=d.data();return{id:d.id,site:Math.max(0,+x.site||0),cat:normCat(String(x.cat||'')),desc:String(x.desc||''),amount:Number(x.amount)||0,due:String(x.due||''),paid:!!x.paid,paidAt:String(x.paidAt||''),by:String(x.by||'')}});renderHouses()},()=>{});
   db.collection('recv').onSnapshot(s=>{recvs=s.docs.map(d=>{const x=d.data();return{id:d.id,site:Math.max(0,+x.site||0),who:String(x.who||''),amount:Number(x.amount)||0,cur:x.cur==='EUR'?'EUR':'TRY',got:Number(x.got)||0,due:String(x.due||''),pays:Array.isArray(x.pays)?x.pays:[],at:+x.at||0}});updAlcTodo()},()=>{});
+  db.collection('olds').onSnapshot(s=>{olds=s.docs.map(d=>{const x=d.data();return{id:d.id,who:String(x.who||''),amount:Number(x.amount)||0,by:String(x.by||''),at:+x.at||0}}).sort((a,b)=>a.at-b.at);renderOld()},()=>{});
   db.collection('todos').onSnapshot(s=>{todos=s.docs.map(d=>{const x=d.data();return{id:d.id,site:Math.max(0,+x.site||0),txt:String(x.txt||''),amount:Number(x.amount)||0,done:!!x.done,at:+x.at||0}});updAlcTodo()},()=>{});
   db.collection('deals').onSnapshot(s=>{const m={};for(const d of s.docs){const x=d.data();m[dealKey(String(x.site),normCat(String(x.cat||'')))]=Number(x.amount)||0}deals=m;render()},()=>{});
   db.collection('repay').onSnapshot(s=>{repays=s.docs.map(d=>{const x=d.data();return{id:d.id,to:String(x.to||''),amount:Number(x.amount)||0,src:String(x.src||''),date:String(x.date||''),at:+x.at||0}});render()},()=>{});
